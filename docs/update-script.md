@@ -68,12 +68,10 @@ Set `CLAUDE_VOID_SU` to choose explicitly:
 CLAUDE_VOID_SU=doas claude-desktop-update
 ```
 
-With `doas`, step 6 and step 7 are separate calls, so without `persist` you are asked for your password twice.
-A rule such as this in `/etc/doas.conf` avoids that:
-
-```
-permit persist :wheel
-```
+With `doas`, steps 6 and 7 are separate calls, so you may be asked for your
+password twice. Avoid granting persistent access to every command with
+`permit persist :wheel`; retain your existing narrowly scoped `doas`
+policy.
 
 ## Sources
 

@@ -8,10 +8,11 @@ Install the build tools:
 sudo xbps-install -S git curl gnupg binutils xz zstd
 ```
 
-## `only x86_64 glibc Void Linux is supported`
+## `only x86_64 glibc Void Linux is supported by this package`
 
-Anthropic publishes Linux builds for amd64 (and arm64 Debian only). There is
-no musl build, so Void musl cannot run Claude Desktop.
+Anthropic publishes Linux builds for amd64 and arm64 (Debian packages). This
+package supports x86_64 glibc only. There is no musl build, so Void musl
+cannot run Claude Desktop.
 
 ## The script asks for a file or link
 
@@ -19,14 +20,19 @@ The saved Anthropic repository did not work. Check Anthropic's Linux install
 instructions for the current link and paste it, or paste the whole `curl`
 command. See [update-script.md](update-script.md#when-the-default-source-fails).
 
-## `InRelease is not signed by the stored Anthropic key`
+## `repository is not signed by the stored Anthropic key`
 
-The repository signature does not match the key in `keys/`. Anthropic may
-have rotated its key, or the download may be tampered with. Answer `N`
+The signed repository index does not match the key in `keys/`. The script
+checks `InRelease` first, then `Release` with `Release.gpg`. This warning
+means one of the signed files was downloaded but did not verify. Anthropic
+may have rotated its key, or the download may be tampered with. Answer `N`
 unless you have confirmed the change with Anthropic. If Anthropic published
 a new key, update `keys/claude-desktop-archive-keyring.asc` and the
 `fingerprint=` line in `update.sh`, or pull a newer version of this
 repository.
+
+If neither `InRelease` nor `Release.gpg` exists, the script prints
+`no signed InRelease or Release.gpg at ...` instead.
 
 ## `xbps-install -Syu` does not show the new version
 
@@ -60,6 +66,19 @@ xdg-mime query default x-scheme-handler/claude   # com.anthropic.Claude.desktop
 If the output is empty, run
 `sudo update-desktop-database /usr/share/applications` and try again. A
 working `xdg-desktop-portal` backend is needed on Wayland.
+
+## Claude asks you to sign in again every time
+
+Claude keeps its sign-in in GNOME Keyring or KDE Wallet (through libsecret).
+On a desktop without KDE Wallet, install GNOME Keyring and make sure the
+keyring is unlocked:
+
+```sh
+sudo xbps-install -S gnome-keyring
+```
+
+On KDE Plasma with `gnome-keyring` also installed, remove one of them so that
+only one secret service runs. Then log out and back in.
 
 ## Cowork says virtualization is not available
 

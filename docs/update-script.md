@@ -62,9 +62,13 @@ By default the script reads Anthropic's stable APT repository:
 
 ```
 https://downloads.claude.ai/claude-desktop/apt/stable
-  dists/stable/InRelease
+  dists/stable/InRelease, or dists/stable/Release with dists/stable/Release.gpg
   dists/stable/main/binary-amd64/Packages
 ```
+
+The script uses the signed index: `InRelease` if it exists, otherwise
+`Release` with its detached signature `Release.gpg`. Anthropic's repository
+currently serves `Release` and `Release.gpg`.
 
 It selects the highest `claude-desktop` version listed in `Packages`.
 
@@ -109,7 +113,7 @@ with an error, and the next manual run asks.
 
 | Source | Checks |
 |--------|--------|
-| APT repository | `InRelease` must have a valid signature from key `31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE` (stored in `keys/`). The `Packages` file must match the SHA-256 in `InRelease`. The `.deb` must match the SHA-256 in `Packages`. |
+| APT repository | `InRelease`, or `Release` with its detached `Release.gpg`, must have a valid signature from key `31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE` (stored in `keys/`). The `Packages` file must match the SHA-256 in that signed index. The `.deb` must match the SHA-256 in `Packages`. |
 | Repository with no valid signature | Warns and asks before continuing. Never continues by itself. |
 | Direct `.deb` link or local file | Warns that authenticity cannot be verified. Prints the SHA-256 so you can compare it. |
 

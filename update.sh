@@ -103,7 +103,7 @@ fi
 
 case $(xbps-uhelper arch 2>/dev/null) in
   x86_64) ;;
-  *) die "only x86_64 glibc Void Linux is supported (upstream ships amd64 only)" ;;
+  *) die "only x86_64 glibc Void Linux is supported by this package" ;;
 esac
 missing=''
 for tool in curl gpg sha256sum ar tar xz zstd xbps-query xbps-rindex xbps-create; do
@@ -150,12 +150,14 @@ use_deb_url() {  # use_deb_url URL: direct download, no signed index
 }
 
 use_repo() {  # use_repo BASE SUITE COMPONENT
-  local base=${1%/} suite=$2 component=$3 signed=0 want filename
+  local base=${1%/} suite=$2 component=$3 signed=0 inrelease_bad=0 release_bad=0 want filename
   info "Checking $base (suite $suite, component $component)"
-  if curl -fsSL -o "$tmp/InRelease" "$base/dists/$suite/InRelease"; then
-    export GNUPGHOME="$tmp/gnupg"
-    rm -rf "$GNUPGHOME"; mkdir -m700 "$GNUPGHOME"
-    gpg --batch --quiet --import "$key" 2>/dev/null
+  rm -f "$tmp/InRelease" "$tmp/Release" "$tmp/Release.gpg"
+  export GNUPGHOME="$tmp/gnupg"
+  rm -rf "$GNUPGHOME"; mkdir -m700 "$GNUPGHOME"
+  gpg --batch --quiet --import "$key" 2>/dev/null
+  # Prefer a clear-signed InRelease. Otherwise use Release with Release.gpg.
+  if curl -fsSL -o "$tmp/InRelease" "$base/dists/$suite/InRelease" 2>/dev/null; then
     if gpg --batch --quiet --status-fd 3 --output "$tmp/Release" \
          --decrypt "$tmp/InRelease" 3>"$tmp/status" 2>/dev/null \
        && grep -q "^\[GNUPG:\] VALIDSIG $fingerprint " "$tmp/status"; then
@@ -163,10 +165,27 @@ use_repo() {  # use_repo BASE SUITE COMPONENT
       info "InRelease signature verified ($fingerprint)"
     else
       rm -f "$tmp/Release"
-      warn "InRelease is not signed by the stored Anthropic key"
+      inrelease_bad=1
     fi
-  else
-    warn "no InRelease at $base/dists/$suite/InRelease"
+  fi
+  if [ "$signed" = 0 ] && curl -fsSL -o "$tmp/Release.gpg" "$base/dists/$suite/Release.gpg" 2>/dev/null; then
+    if curl -fsSL -o "$tmp/Release" "$base/dists/$suite/Release" \
+         && gpg --batch --quiet --status-fd 3 --verify "$tmp/Release.gpg" "$tmp/Release" \
+              3>"$tmp/status" 2>/dev/null \
+         && grep -q "^\[GNUPG:\] VALIDSIG $fingerprint " "$tmp/status"; then
+      signed=1
+      info "Release signature verified ($fingerprint)"
+    else
+      rm -f "$tmp/Release"
+      release_bad=1
+    fi
+  fi
+  if [ "$signed" = 0 ]; then
+    if [ "$inrelease_bad" = 1 ] || [ "$release_bad" = 1 ]; then
+      warn "repository is not signed by the stored Anthropic key"
+    else
+      warn "no signed InRelease or Release.gpg at $base/dists/$suite"
+    fi
   fi
   local index="$component/binary-$arch/Packages"
   curl -fsSL -o "$tmp/Packages" "$base/dists/$suite/$index" \
@@ -174,7 +193,7 @@ use_repo() {  # use_repo BASE SUITE COMPONENT
   if [ "$signed" = 1 ]; then
     want=$(awk -v f="$index" '/^SHA256:/{s=1;next} /^[^ ]/{s=0} s && $3==f {print $1}' "$tmp/Release")
     printf '%s  %s\n' "$want" "$tmp/Packages" | sha256sum -c --quiet - 2>/dev/null \
-      || { warn "Packages does not match the signed InRelease"; return 1; }
+      || { warn "Packages does not match the signed Release index"; return 1; }
   else
     confirm "Continue without signature verification?" || return 1
   fi

@@ -45,6 +45,15 @@ Claude checks that it can read and write `/dev/kvm` and `/dev/vhost-vsock`.
 If it cannot, Cowork shows a message that names the problem, for example
 "Claude doesn't have permission to use virtualization (/dev/kvm)".
 
+Claude checks `/dev/kvm` and `/dev/vhost-vsock` only when it starts. Quit and
+reopen Claude after you install packages or load the module. After you join
+the `kvm` group, log out and back in.
+
+Anthropic's Debian docs say only `kvm` group members can open
+`/dev/vhost-vsock`. On Void, eudev creates `/dev/vhost-vsock` with mode 0666
+and group `kvm`, so any user can open it there. `/dev/kvm` is mode 0660 with
+group `kvm`, so the `kvm` group is still needed for it.
+
 On first use, Claude downloads its VM image (about 1.3 GB) into your profile.
 
 ## Testing the VM without the app

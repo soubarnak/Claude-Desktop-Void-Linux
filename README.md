@@ -52,7 +52,7 @@ on Void. See [Cowork on Void Linux](docs/cowork.md).
 
 ## Requirements
 
-- Void Linux, **x86_64 glibc** (Anthropic ships no musl or ARM build for Linux).
+- Void Linux, **x86_64 glibc** (Anthropic publishes amd64 and arm64 Debian builds and no musl build, so this package supports x86_64 glibc only).
 - `sudo` rights, to register the repository and install the package.
 - About 1 GB of free disk space for the download, the build, and the package.
 - These tools:

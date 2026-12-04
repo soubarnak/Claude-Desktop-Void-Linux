@@ -60,8 +60,11 @@ binaries link, and the libraries Electron loads at run time:
 - Cowork: `qemu-system-amd64`, `qemu-img`, `edk2-ovmf`, `virtiofsd`
 - Claude Code sandbox: `bubblewrap`, `socat`
 
-Optional, not required: `gnome-keyring` (secret storage) and
-`libayatana-appindicator` (tray icon on some desktops).
+Not a package dependency. Claude keeps its sign-in in GNOME Keyring or KDE
+Wallet (through libsecret). Install `gnome-keyring` to stay signed in, unless
+you use KDE Wallet. A locked keyring must be unlocked.
+
+Also optional: `libayatana-appindicator` (tray icon on some desktops).
 
 ## Revisions
 

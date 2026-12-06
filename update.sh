@@ -36,7 +36,7 @@ xbps_conf=/etc/xbps.d/30-claude-desktop.conf
 arch=amd64
 # Packaging revision: bump when the XBPS packaging changes for the same
 # upstream version, so installed systems upgrade (kept in step with build-xbps.sh).
-export REVISION=${REVISION:-2}
+export REVISION=${REVISION:-3}
 
 APT_BASE=https://downloads.claude.ai/claude-desktop/apt/stable
 APT_SUITE=stable

@@ -2,14 +2,14 @@
 # Repackage an upstream Claude Desktop Debian binary release for Void x86_64 glibc.
 # Usage: build-xbps.sh DEB [EXPECTED_SHA256]
 # The version comes from the Debian control file. REVISION overrides the
-# XBPS revision (default 2).
+# XBPS revision (default 3).
 set -euo pipefail
 umask 022
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 deb=${1:?usage: build-xbps.sh DEB [EXPECTED_SHA256]}
 expected=${2:-}
-revision=${REVISION:-2}
+revision=${REVISION:-3}
 
 for tool in ar tar xz zstd sha256sum xbps-create xbps-rindex; do
   command -v "$tool" >/dev/null || { printf 'Missing tool: %s\n' "$tool" >&2; exit 1; }
@@ -65,7 +65,8 @@ hicolor="$tmp/stage/usr/share/icons/hicolor"
 if [ -f "$app/resources/icon.png" ]; then
   [ -f "$hicolor/512x512/apps/claude-desktop.png" ] \
     || install -Dm644 "$app/resources/icon.png" "$hicolor/512x512/apps/claude-desktop.png"
-  install -Dm644 "$app/resources/icon.png" "$tmp/stage/usr/share/pixmaps/claude-desktop.png"
+  [ -e "$tmp/stage/usr/share/pixmaps/claude-desktop.png" ] || [ -L "$tmp/stage/usr/share/pixmaps/claude-desktop.png" ] \
+    || install -Dm644 "$app/resources/icon.png" "$tmp/stage/usr/share/pixmaps/claude-desktop.png"
 fi
 icons=$(find "$hicolor" -path '*/apps/claude-desktop.*' 2>/dev/null || true)
 [ -n "$icons" ] || { printf 'No Claude icon found in the package\n' >&2; exit 1; }

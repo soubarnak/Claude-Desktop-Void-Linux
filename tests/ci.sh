@@ -10,6 +10,9 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 
 cd "$here"
+# Root selection and the early root check need no network, so they run first.
+tests/test-root-access.sh
+
 ./update.sh --no-install --no-self-update
 
 xbps=$(ls repo/claude-desktop-*.x86_64.xbps)

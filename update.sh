@@ -76,28 +76,7 @@ ask() {  # ask PROMPT -> REPLY
 }
 confirm() { ask "$1 [y/N] "; [[ $REPLY =~ ^[Yy] ]]; }
 
-# Privilege escalation for the few steps that need root.
-# CLAUDE_VOID_SU picks the tool explicitly (sudo, doas, or any compatible wrapper).
-# Otherwise sudo is preferred, then doas; running as root needs neither.
-# Resolved lazily, so --no-install works with neither installed.
-su_cmd=()
-as_root() {
-  if [ ${#su_cmd[@]} -eq 0 ]; then
-    if [ "$(id -u)" -eq 0 ]; then
-      su_cmd=(env)
-    elif [ -n "${CLAUDE_VOID_SU:-}" ]; then
-      command -v "$CLAUDE_VOID_SU" >/dev/null || die "CLAUDE_VOID_SU=$CLAUDE_VOID_SU not found"
-      su_cmd=("$CLAUDE_VOID_SU")
-    elif command -v sudo >/dev/null; then
-      su_cmd=(sudo)
-    elif command -v doas >/dev/null; then
-      su_cmd=(doas)
-    else
-      die "need root: install sudo or doas, set CLAUDE_VOID_SU, or run as root"
-    fi
-  fi
-  "${su_cmd[@]}" "$@"
-}
+. "$here/root-access.sh"
 
 if [ "$link_command" = 1 ]; then
   mkdir -p "$HOME/.local/bin"
@@ -133,6 +112,15 @@ for tool in curl gpg sha256sum ar tar xz zstd xbps-query xbps-rindex xbps-create
   command -v "$tool" >/dev/null || missing+=" $tool"
 done
 [ -z "$missing" ] || die "missing tools:$missing (install as root: xbps-install -S curl gnupg binutils xz zstd)"
+# Check for a way to get root before any download or build, so a failed install costs nothing.
+if [ "$install" = 1 ]; then
+  resolve_root_cmd
+  if [ -n "$su_tool" ]; then
+    info "Root steps will run with $su_tool"
+  else
+    info "Root steps will run directly (already root)"
+  fi
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir -p "$downloads" "$repo"

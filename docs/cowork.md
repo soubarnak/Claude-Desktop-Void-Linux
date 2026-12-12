@@ -21,6 +21,8 @@ The package does not change the `edk2-ovmf` files or Void's `/usr/share/OVMF` li
 
 ## What you must do
 
+These commands use `sudo`; with `doas`, write `doas` in its place.
+
 1. Enable hardware virtualization (Intel VT-x or AMD-V) in your firmware settings.
 2. Add your user to the `kvm` group, then log out and back in:
 

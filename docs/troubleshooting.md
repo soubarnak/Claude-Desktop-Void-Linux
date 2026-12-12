@@ -1,12 +1,34 @@
 # Troubleshooting
 
+Commands that need root are shown with `sudo`.
+With `doas`, write `doas` in its place; as root, leave the prefix out.
+
 ## `missing tools: ...`
 
-Install the build tools:
+Install the build tools as root:
 
 ```sh
 sudo xbps-install -S git curl gnupg binutils xz zstd
 ```
+
+## `installing needs root: install sudo or doas, ...`
+
+The script found neither `sudo` nor `doas` in `PATH`, and you are not root.
+It checks this before it downloads anything.
+Install one of them, set `CLAUDE_VOID_SU`, run as root, or build without installing with `claude-desktop-update --no-install`.
+See [update-script.md](update-script.md#root-access).
+
+## `CLAUDE_VOID_SU=...: not found or not executable`
+
+`CLAUDE_VOID_SU` names a tool that is not in `PATH`, or a path that is not an executable file.
+Give one command name, such as `doas`, or an absolute path, without arguments.
+Unset it to let the script choose `sudo` or `doas` itself.
+
+## `root command failed via ...`
+
+The script found `sudo` or `doas`, but running the command through it failed.
+Check that your user may run `tee` and `xbps-install` with that tool: for `sudo`, your `sudoers` entry or group; for `doas`, a `permit` rule in `/etc/doas.conf`.
+A wrong password or declining the `xbps-install` prompt also ends here.
 
 ## `only x86_64 glibc Void Linux is supported by this package`
 

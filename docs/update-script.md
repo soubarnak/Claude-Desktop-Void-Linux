@@ -60,18 +60,29 @@ Steps 6 to 8 are skipped with `--no-install`.
 ## Root access
 
 Steps 6 and 7 need root.
-The script uses `sudo` if it is installed, otherwise `doas`.
-Run as root, it uses neither.
-Set `CLAUDE_VOID_SU` to choose explicitly:
+The script picks how to get it once, in this order:
+
+1. Run as root, it runs those steps directly and ignores `CLAUDE_VOID_SU`.
+2. If `CLAUDE_VOID_SU` is set and not empty, it uses that tool.
+3. Otherwise it uses `sudo` if `sudo` is in `PATH`, then `doas`.
+4. Otherwise it stops with `installing needs root`.
+
+`CLAUDE_VOID_SU` accepts one command name, looked up in `PATH`, or an absolute path to an executable file.
+It takes no arguments: a value with a space is refused.
+The tool is called as `TOOL COMMAND ARGS...`, as `sudo` and `doas` are.
 
 ```sh
 CLAUDE_VOID_SU=doas claude-desktop-update
+CLAUDE_VOID_SU=/usr/local/bin/doas claude-desktop-update
 ```
 
-With `doas`, steps 6 and 7 are separate calls, so you may be asked for your
-password twice. Avoid granting persistent access to every command with
-`permit persist :wheel`; retain your existing narrowly scoped `doas`
-policy.
+When installing, the script makes this choice before it downloads or builds anything, so a missing tool costs no time.
+It prints the tool it chose, or that it runs as root.
+With `--no-install` it never looks for root, so builds work without `sudo` or `doas`.
+If the tool itself fails, for example on a wrong password or a policy that denies the command, the script stops with `root command failed via TOOL`.
+
+With `doas`, steps 6 and 7 are separate calls, so you may be asked for your password twice.
+Avoid granting persistent access to every command with `permit persist :wheel`; keep your existing narrowly scoped `doas` policy.
 
 ## Sources
 

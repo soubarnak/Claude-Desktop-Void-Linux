@@ -15,7 +15,7 @@ claude-desktop-update [options]
 | `-f`, `--force` | Rebuild even if the newest version is already in `repo/`. |
 | `-d`, `--deb FILE` | Use a `.deb` file you downloaded yourself. No download. |
 | `-l`, `--link LINK` | Use this Anthropic link instead of the saved repository. |
-| `-n`, `--no-install` | Build and refresh the repository only. No `sudo`, no install. |
+| `-n`, `--no-install` | Build and refresh the repository only. No root, no install. |
 | `-y`, `--yes` | Pass `-y` to `xbps-install`, so it does not ask for confirmation. |
 | `--no-self-update` | Do not `git pull` the scripts before running. |
 | `--install-command` | Link the script as `~/.local/bin/claude-desktop-update`, then exit. |
@@ -47,14 +47,42 @@ claude-desktop-update -l https://downloads.claude.ai/claude-desktop/apt/stable
    cleans the repository index, and deletes older `.deb` files from
    `downloads/`.
 6. **Registers the repository** in `/etc/xbps.d/30-claude-desktop.conf` if
-   that file is missing or points elsewhere (uses `sudo`).
-7. **Installs or upgrades** with `sudo xbps-install -S claude-desktop` or
-   `sudo xbps-install -Su claude-desktop`. Only `claude-desktop` and its
+   that file is missing or points elsewhere (needs root; see
+   [Root access](#root-access)).
+7. **Installs or upgrades** with `xbps-install -S claude-desktop` or
+   `xbps-install -Su claude-desktop`, as root. Only `claude-desktop` and its
    dependencies change; it does not upgrade the rest of the system.
 8. **Reports** the old and new installed versions. If Claude Desktop is
    running the old version, it tells you to restart it.
 
 Steps 6 to 8 are skipped with `--no-install`.
+
+## Root access
+
+Steps 6 and 7 need root.
+The script picks how to get it once, in this order:
+
+1. Run as root, it runs those steps directly and ignores `CLAUDE_VOID_SU`.
+2. If `CLAUDE_VOID_SU` is set and not empty, it uses that tool.
+3. Otherwise it uses `sudo` if `sudo` is in `PATH`, then `doas`.
+4. Otherwise it stops with `installing needs root`.
+
+`CLAUDE_VOID_SU` accepts one command name, looked up in `PATH`, or an absolute path to an executable file.
+It takes no arguments: a value with a space is refused.
+The tool is called as `TOOL COMMAND ARGS...`, as `sudo` and `doas` are.
+
+```sh
+CLAUDE_VOID_SU=doas claude-desktop-update
+CLAUDE_VOID_SU=/usr/local/bin/doas claude-desktop-update
+```
+
+When installing, the script makes this choice before it downloads or builds anything, so a missing tool costs no time.
+It prints the tool it chose, or that it runs as root.
+With `--no-install` it never looks for root, so builds work without `sudo` or `doas`.
+If the tool itself fails, for example on a wrong password or a policy that denies the command, the script stops with `root command failed via TOOL`.
+
+With `doas`, steps 6 and 7 are separate calls, so you may be asked for your password twice.
+Avoid granting persistent access to every command with `permit persist :wheel`; keep your existing narrowly scoped `doas` policy.
 
 ## Sources
 
@@ -139,7 +167,7 @@ All but the last two live in the clone and are ignored by git.
 
 The [README](../README.md#update) shows a cron job that runs the script with
 `--no-install` every 6 hours. New releases then reach your system with a
-normal `sudo xbps-install -Syu`. The log is in
+normal `xbps-install -Syu` as root. The log is in
 `~/.cache/claude-desktop-update.log`.
 
 ## build-xbps.sh

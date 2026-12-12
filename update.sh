@@ -76,6 +76,8 @@ ask() {  # ask PROMPT -> REPLY
 }
 confirm() { ask "$1 [y/N] "; [[ $REPLY =~ ^[Yy] ]]; }
 
+. "$here/root-access.sh"
+
 if [ "$link_command" = 1 ]; then
   mkdir -p "$HOME/.local/bin"
   ln -sfn "$here/update.sh" "$HOME/.local/bin/claude-desktop-update"
@@ -109,7 +111,16 @@ missing=''
 for tool in curl gpg sha256sum ar tar xz zstd xbps-query xbps-rindex xbps-create; do
   command -v "$tool" >/dev/null || missing+=" $tool"
 done
-[ -z "$missing" ] || die "missing tools:$missing (install: sudo xbps-install -S curl gnupg binutils xz zstd)"
+[ -z "$missing" ] || die "missing tools:$missing (install as root: xbps-install -S curl gnupg binutils xz zstd)"
+# Check for a way to get root before any download or build, so a failed install costs nothing.
+if [ "$install" = 1 ]; then
+  resolve_root_cmd
+  if [ -n "$su_tool" ]; then
+    info "Root steps will run with $su_tool"
+  else
+    info "Root steps will run directly (already root)"
+  fi
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir -p "$downloads" "$repo"
@@ -286,13 +297,13 @@ done
 
 if ! grep -qsx "repository=$repo" "$xbps_conf"; then
   info "Registering $repo in $xbps_conf"
-  printf 'repository=%s\n' "$repo" | sudo tee "$xbps_conf" >/dev/null
+  printf 'repository=%s\n' "$repo" | as_root tee "$xbps_conf" >/dev/null
 fi
 before=$(xbps-query -p pkgver claude-desktop 2>/dev/null || true)
 if [ -n "$before" ]; then
-  sudo xbps-install -Su $yes claude-desktop
+  as_root xbps-install -Su $yes claude-desktop
 else
-  sudo xbps-install -S $yes claude-desktop
+  as_root xbps-install -S $yes claude-desktop
 fi
 after=$(xbps-query -p pkgver claude-desktop 2>/dev/null || true)
 info "Installed: ${after:-none} (was: ${before:-none})"
